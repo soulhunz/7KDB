@@ -283,9 +283,19 @@ function doPost(e) {
             }
         }
 
-        var masterData = getAllDataSafe(ss);
-        console.log('🔍 SUMMARY - Total shared teams sent:', teamList.length);
-        return out({ status: 'success', teams: teamList, masterData: masterData });
+        // ⚡ INCREMENTAL: ส่งเฉพาะ category ที่เปลี่ยน (เทียบกับเวอร์ชันที่ client มี)
+        var GALLERY_CACHE_CATS = ['heroes', 'pets', 'rings', 'equip_sets', 'accessories', 'skillLib'];
+        var clientVersions = request.versions || {};
+        var serverVersions = computeServerVersions_(ss);
+        var masterData = {};
+        GALLERY_CACHE_CATS.forEach(function (cat) {
+          if ((clientVersions[cat] || 0) < serverVersions[cat]) {
+            masterData[cat] = loadCategoryData_(ss, cat);
+          }
+        });
+
+        console.log('🔍 SUMMARY - Total shared teams sent:', teamList.length, '| categories refreshed:', Object.keys(masterData));
+        return out({ status: 'success', teams: teamList, masterData: masterData, versions: serverVersions });
     }
     
     // =========================================================
